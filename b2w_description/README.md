@@ -1,16 +1,17 @@
 # b2w_description
 
-ROS 2 description package for the **Unitree B2W** wheel-legged robot. It provides the xacro/URDF model, meshes and an RViz viewer.
+ROS 2 description package for the **Unitree B2W** wheel-legged robot. It provides the xacro/URDF model, meshes and an RViz viewer. It works in ROS 2 and with Isaac Sim's URDF importer.
 
 ## Contents
 
 ```
 b2w_description/
 ├── urdf/
-│   ├── b2w.urdf.xacro          entry point
+│   ├── b2w.urdf.xacro          entry point (edit this one)
 │   ├── b2w_properties.xacro    masses, inertias, offsets, joint limits, collision sizes
 │   ├── b2w_macros.xacro        leg, sensor-frame and inertial macros
-│   └── b2w_materials.xacro     fallback colours
+│   ├── b2w_materials.xacro     fallback colours
+│   └── b2w.urdf                plain URDF generated from the xacro, for Isaac Sim and other importers
 ├── meshes/                     COLLADA meshes (from Unitree)
 ├── launch/
 │   ├── description.launch.py   robot_state_publisher only, for other packages to include
@@ -57,11 +58,30 @@ IncludeLaunchDescription(
     launch_arguments={'use_sim_time': 'true'}.items())
 ```
 
-Generate a plain URDF, for example for Isaac Sim, MuJoCo or PyBullet. Mesh paths stay `package://b2w_description/meshes/...`.
+### Regenerating `urdf/b2w.urdf`
+
+`urdf/b2w.urdf` is generated; do not edit it by hand. After changing any `.xacro` file, regenerate it. xacro also installs with `pip install xacro`, so ROS is not required. `colcon test` fails if you forget.
 
 ```bash
-xacro $(ros2 pkg prefix --share b2w_description)/urdf/b2w.urdf.xacro -o b2w.urdf
+cd urdf && xacro b2w.urdf.xacro -o b2w.urdf
 ```
+
+## Isaac Sim
+
+The URDF importer brings in the links, joints, meshes, collisions and masses. Like any URDF, this one does not define the sensors themselves, so you add the LiDAR, cameras and IMU in Isaac Sim on the frames provided.
+
+1. **Import** `b2w_description/urdf/b2w.urdf`. Keep it inside the `b2w_description` folder, and keep that folder's name, so the importer can find the meshes (`package://b2w_description/meshes/...`).
+2. **Importer options:**
+   - **Fix Base Link:** off. It is a mobile robot.
+   - **Merge Fixed Joints:** off, so `lidar_link`, `imu_link` and the camera frames stay as prims you can attach sensors to. Masses are right with either setting, because every link has an explicit inertia.
+   - **Joint drives:** position drives for the 12 leg joints. Use velocity drives with stiffness 0 for the 4 wheel joints (`*_foot_joint`); otherwise the wheels act as brakes.
+3. **Sensors:**
+   - **LiDAR:** create an RTX LiDAR as a child of `lidar_link`, with no offset and no rotation. The frame is already x forward, z up.
+   - **Cameras:** create them as children of `f_dc_link`, `r_dc_link`, `f_oc_link` and `r_oc_link`, **rotated 180° about X**. Isaac (USD) cameras look along −Z, while these ROS optical frames look along +Z.
+   - **IMU:** create an IMU sensor under `imu_link`.
+4. **ROS 2** (optional):
+   - In Isaac Sim's ROS 2 bridge, publish `/clock`, `/joint_states` and the sensor topics. Set each sensor's `frame_id` to its link name, for example `lidar_link`.
+   - For TF, run `ros2 launch b2w_description description.launch.py use_sim_time:=true`.
 
 ## Model
 
@@ -78,17 +98,14 @@ xacro $(ros2 pkg prefix --share b2w_description)/urdf/b2w.urdf.xacro -o b2w.urdf
 
 | Frame | What it is |
 |---|---|
-| `base_link` | root and body frame (x forward, z up) |
-| `base_inertia` | carries the body's mass (see below) |
+| `base_link` | root and body frame (x forward, z up); carries the body mass |
 | `head_link`, `tail_link` | front and rear covers (mass and collision only) |
-| `lidar_link` | 3D LiDAR on top of the head |
+| `lidar_link` | 3D LiDAR on top of the head, 0.342 m forward and 0.179 m up |
 | `imu_link` | IMU |
 | `f_dc_link`, `r_dc_link` | front and rear depth camera: optical frame (z forward, x right, y down), pitched 45° down |
 | `f_oc_link`, `r_oc_link` | front and rear camera: optical frame, looking straight ahead or back |
 
-Total mass is 82.42 kg. The wheels have a radius of 0.113 m.
-
-`base_link` has no `<inertial>` block, because KDL, which `robot_state_publisher` uses, cannot handle an inertia on the root link. The body's mass sits in `base_inertia` at the same pose. Simulators that lump fixed joints, such as Gazebo or Isaac Sim with merged fixed joints, fold it back into `base_link`.
+Total mass is 82.43 kg. The wheels have a radius of 0.113 m.
 
 ## Changes from Unitree's URDF
 
@@ -97,8 +114,7 @@ This package is based on `b2w_description.urdf` from Unitree's [unitree_ros](htt
 - **Packaging.** The package now builds with `ament_cmake` and has launch files, an RViz config and tests.
 - **Structure.** The model is split into xacro files with one mirrored leg macro. Where the four legs disagreed only in rounding, the most precise value is used.
 - **Names.** `r_oc_ink` → `r_oc_link` and `head_Link` → `head_link`. The joint named `f_oc_link` is now `f_oc_joint`. Fixed joints are renamed from `joint_<x>` to `<x>_joint`, matching the leg joints. The robot is renamed from `b2w_description` to `b2w`.
-- **Root link inertia.** The inertia moved from `base_link` to `base_inertia`, so `robot_state_publisher` no longer prints the KDL warning.
-- **Placeholders.** Sensor frames lost their 1e-15 kg CAD placeholder masses. The unused `logo_link` frame, which sat at an identity pose, was removed. The invalid `<axis xyz="0 0 0"/>` elements were removed from fixed joints.
+- **Placeholders.** The sensor frames had CAD placeholder masses of 1e-15 kg, small enough to cause numerical trouble in physics engines. They now have a token 1 g inertia. The unused `logo_link` frame, which sat at an identity pose, was removed. The invalid `<axis xyz="0 0 0"/>` elements were removed from fixed joints.
 - **Materials.** Each visual now has one material. The original had up to seven per visual, with export names such as `磨砂铝合金_033-effect`, and URDF parsers read only the first. The meshes keep their own embedded colours.
 - **Collisions.**
   - The wheels are cylinders sized from the wheel meshes. They used to be the full visual mesh, which rolls badly.
@@ -107,8 +123,9 @@ This package is based on `b2w_description.urdf` from Unitree's [unitree_ros](htt
 
 ## Notes
 
-- `meshes/base_link.dae` is 72 MB, so RViz takes a few seconds to show the body.
-- The package has no Gazebo or `ros2_control` tags. Add them in a separate package or in another xacro file that includes `b2w.urdf.xacro`.
+- `robot_state_publisher` prints one warning at startup: *"The root link base_link has an inertia specified in the URDF, but KDL does not support a root link with an inertia."* It is harmless, because KDL is used only for kinematics here. The inertia stays on `base_link` so that simulators get the right mass.
+- `meshes/base_link.dae` is 72 MB, so RViz and the Isaac Sim import take a while to load the body.
+- The package has no Gazebo or `ros2_control` tags.
 
 ## Tests
 
@@ -117,7 +134,11 @@ colcon test --packages-select b2w_description
 colcon test-result --verbose
 ```
 
-The tests expand the xacro and check the result with `check_urdf`. They also check the tree structure, joint limits, that every mesh file exists, and that every inertia is physically valid.
+The tests expand the xacro and check the result with `check_urdf`. They also check:
+
+- the tree structure and joint limits
+- that every mesh file exists and every link has a physically valid inertia
+- that `urdf/b2w.urdf` matches the xacro
 
 ## License
 

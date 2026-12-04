@@ -15,11 +15,14 @@
   <xacro:include filename="b2w_macros.xacro"/>
 
   <!-- ============================ Body ============================ -->
-  <!-- base_link is the root and body frame (REP 105). It has no <inertial>
-       because KDL (robot_state_publisher) cannot use an inertia on the root
-       link. The body mass sits in base_inertia at the same pose; simulators
-       that lump fixed joints merge it back into base_link. -->
+  <!-- base_link is the root and body frame (REP 105). It carries the body
+       mass, as in Unitree's model, so simulators such as Isaac Sim get the
+       right mass whether or not fixed joints are merged. The one-line KDL
+       warning robot_state_publisher prints about it at startup is harmless. -->
   <link name="base_link">
+    <xacro:b2w_inertial mass="${body_mass}" xyz="${body_com}"
+        ixx="${body_ixx}" ixy="${body_ixy}" ixz="${body_ixz}"
+        iyy="${body_iyy}" iyz="${body_iyz}" izz="${body_izz}"/>
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
@@ -33,17 +36,6 @@
         <box size="${body_collision_size}"/>
       </geometry>
     </collision>
-  </link>
-
-  <joint name="base_inertia_joint" type="fixed">
-    <origin xyz="0 0 0" rpy="0 0 0"/>
-    <parent link="base_link"/>
-    <child link="base_inertia"/>
-  </joint>
-  <link name="base_inertia">
-    <xacro:b2w_inertial mass="${body_mass}" xyz="${body_com}"
-        ixx="${body_ixx}" ixy="${body_ixy}" ixz="${body_ixz}"
-        iyy="${body_iyy}" iyz="${body_iyz}" izz="${body_izz}"/>
   </link>
 
   <joint name="head_joint" type="fixed">
@@ -88,6 +80,7 @@
     <child link="lidar_link"/>
   </joint>
   <link name="lidar_link">
+    <xacro:b2w_frame_inertial/>
     <collision>
       <origin xyz="0 0 ${lidar_collision_z}" rpy="0 0 0"/>
       <geometry>

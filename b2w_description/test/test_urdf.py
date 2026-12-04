@@ -11,6 +11,7 @@ import xacro
 
 PACKAGE_DIR = pathlib.Path(__file__).resolve().parents[1]
 XACRO_FILE = PACKAGE_DIR / 'urdf' / 'b2w.urdf.xacro'
+URDF_FILE = PACKAGE_DIR / 'urdf' / 'b2w.urdf'
 PACKAGE_URI = 'package://b2w_description/'
 LEGS = ('FL', 'FR', 'RL', 'RR')
 SEGMENTS = ('hip', 'thigh', 'calf', 'foot')
@@ -63,9 +64,19 @@ def test_single_tree_rooted_at_base_link(robot):
     assert links - set(children) == {'base_link'}
 
 
-def test_root_link_has_no_inertia(robot):
-    # KDL, used by robot_state_publisher, cannot handle an inertia on the root.
-    assert robot.find("link[@name='base_link']/inertial") is None
+def test_every_link_has_an_inertial(robot):
+    # Importers that turn every link into a rigid body (Isaac Sim, PyBullet)
+    # make up a mass for links that have none.
+    missing = [link.get('name') for link in robot.findall('link')
+               if link.find('inertial') is None]
+    assert not missing, f'links without <inertial>: {missing}'
+
+
+def test_generated_urdf_is_up_to_date(urdf_string):
+    committed = ET.canonicalize(URDF_FILE.read_text(), strip_text=True)
+    assert committed == ET.canonicalize(urdf_string, strip_text=True), (
+        'urdf/b2w.urdf is out of date; regenerate it with: '
+        'cd urdf && xacro b2w.urdf.xacro -o b2w.urdf')
 
 
 def test_actuated_joints(robot):
@@ -119,8 +130,8 @@ def test_inertias_are_physical(robot):
         assert moments[0] > 0.0, f'{name}: inertia is not positive definite'
         assert moments[0] + moments[1] >= moments[2], f'{name}: violates triangle inequality'
         total_mass += mass
-    # Body, head and tail covers, and four legs, as in Unitree's model.
-    assert total_mass == pytest.approx(82.42, abs=0.01)
+    # Unitree's 82.420 kg plus the 1 g token mass of each of the six sensor frames.
+    assert total_mass == pytest.approx(82.426, abs=0.001)
 
 
 @pytest.mark.skipif(shutil.which('check_urdf') is None,

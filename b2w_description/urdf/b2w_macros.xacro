@@ -15,7 +15,14 @@
     </inertial>
   </xacro:macro>
 
-  <!-- Massless frame rigidly attached to base_link: creates <name>_joint and
+  <!-- Token inertia for sensor frames; see frame_mass in b2w_properties. -->
+  <xacro:macro name="b2w_frame_inertial" params="">
+    <xacro:b2w_inertial mass="${frame_mass}" xyz="0 0 0"
+        ixx="${frame_inertia}" ixy="0" ixz="0"
+        iyy="${frame_inertia}" iyz="0" izz="${frame_inertia}"/>
+  </xacro:macro>
+
+  <!-- Sensor frame rigidly attached to base_link: creates <name>_joint and
        <name>_link. -->
   <xacro:macro name="b2w_fixed_frame" params="name xyz rpy">
     <joint name="${name}_joint" type="fixed">
@@ -23,7 +30,9 @@
       <parent link="base_link"/>
       <child link="${name}_link"/>
     </joint>
-    <link name="${name}_link"/>
+    <link name="${name}_link">
+      <xacro:b2w_frame_inertial/>
+    </link>
   </xacro:macro>
 
   <!--

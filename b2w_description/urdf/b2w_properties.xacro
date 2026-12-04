@@ -55,6 +55,13 @@
   <xacro:property name="lidar_collision_length" value="0.16"/>
   <xacro:property name="lidar_collision_radius" value="0.076"/>
 
+  <!-- Sensor frames get a token 1 g inertia rather than none. Gazebo and
+       RViz ignore it, but importers that turn every link into a rigid body
+       (Isaac Sim without merged fixed joints, PyBullet) would otherwise make
+       up a mass for them; PyBullet, for example, uses 1 kg. -->
+  <xacro:property name="frame_mass" value="0.001"/>
+  <xacro:property name="frame_inertia" value="1e-07"/>
+
   <xacro:property name="imu_xyz" value="0 -0.02341 0.04927"/>
 
   <xacro:property name="front_depth_camera_xyz" value="0.42161 0.025 0.061851"/>
