@@ -1,0 +1,119 @@
+<?xml version="1.0"?>
+<!--
+  Unitree B2W wheel-legged robot: the robot description's entry point.
+
+  Generate a plain URDF with:
+    xacro b2w.urdf.xacro -o b2w.urdf
+
+  Kinematic, inertial and mesh data: Unitree Robotics, b2w_description in
+  unitree_ros (BSD-3-Clause).
+-->
+<robot name="b2w" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="b2w_properties.xacro"/>
+  <xacro:include filename="b2w_materials.xacro"/>
+  <xacro:include filename="b2w_macros.xacro"/>
+
+  <!-- ============================ Body ============================ -->
+  <!-- base_link is the root and body frame (REP 105). It has no <inertial>
+       because KDL (robot_state_publisher) cannot use an inertia on the root
+       link. The body mass sits in base_inertia at the same pose; simulators
+       that lump fixed joints merge it back into base_link. -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="${mesh_dir}/base_link.dae"/>
+      </geometry>
+      <material name="b2w_aluminum"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${body_collision_size}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="base_inertia_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="base_inertia"/>
+  </joint>
+  <link name="base_inertia">
+    <xacro:b2w_inertial mass="${body_mass}" xyz="${body_com}"
+        ixx="${body_ixx}" ixy="${body_ixy}" ixz="${body_ixz}"
+        iyy="${body_iyy}" iyz="${body_iyz}" izz="${body_izz}"/>
+  </link>
+
+  <joint name="head_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="head_link"/>
+  </joint>
+  <link name="head_link">
+    <xacro:b2w_inertial mass="${head_mass}" xyz="${head_com}"
+        ixx="${head_ixx}" ixy="${head_ixy}" ixz="${head_ixz}"
+        iyy="${head_iyy}" iyz="${head_iyz}" izz="${head_izz}"/>
+    <collision>
+      <origin xyz="${head_collision_xyz}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${head_collision_size}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="tail_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="tail_link"/>
+  </joint>
+  <link name="tail_link">
+    <xacro:b2w_inertial mass="${tail_mass}" xyz="${tail_com}"
+        ixx="${tail_ixx}" ixy="${tail_ixy}" ixz="${tail_ixz}"
+        iyy="${tail_iyy}" iyz="${tail_iyz}" izz="${tail_izz}"/>
+    <collision>
+      <origin xyz="${tail_collision_xyz}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${tail_collision_size}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ========================== Sensors =========================== -->
+  <!-- 3D LiDAR on top of the head. Its visual is part of base_link.dae. -->
+  <joint name="lidar_joint" type="fixed">
+    <origin xyz="${lidar_xyz}" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+  </joint>
+  <link name="lidar_link">
+    <collision>
+      <origin xyz="0 0 ${lidar_collision_z}" rpy="0 0 0"/>
+      <geometry>
+        <cylinder length="${lidar_collision_length}" radius="${lidar_collision_radius}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <xacro:b2w_fixed_frame name="imu" xyz="${imu_xyz}" rpy="0 0 0"/>
+
+  <!-- Depth cameras (dc): optical frames, looking 45 degrees downward. -->
+  <xacro:b2w_fixed_frame name="f_dc" xyz="${front_depth_camera_xyz}"
+                         rpy="${-3 * pi / 4} 0 ${-pi / 2}"/>
+  <xacro:b2w_fixed_frame name="r_dc" xyz="${rear_depth_camera_xyz}"
+                         rpy="${-3 * pi / 4} 0 ${pi / 2}"/>
+
+  <!-- Optical cameras (oc): optical frames, looking straight ahead or back. -->
+  <xacro:b2w_fixed_frame name="f_oc" xyz="${front_camera_xyz}"
+                         rpy="${-pi / 2} 0 ${-pi / 2}"/>
+  <xacro:b2w_fixed_frame name="r_oc" xyz="${rear_camera_xyz}"
+                         rpy="${-pi / 2} 0 ${pi / 2}"/>
+
+  <!-- ============================ Legs ============================ -->
+  <xacro:b2w_leg prefix="FL" front="1" side="1"/>
+  <xacro:b2w_leg prefix="FR" front="1" side="-1"/>
+  <xacro:b2w_leg prefix="RL" front="-1" side="1"/>
+  <xacro:b2w_leg prefix="RR" front="-1" side="-1"/>
+
+</robot>

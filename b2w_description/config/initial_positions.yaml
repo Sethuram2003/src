@@ -1,0 +1,15 @@
+# Start pose for joint_state_publisher(_gui) in display.launch.py: the robot
+# standing on its wheels. The calf limits [-2.82, -0.43] exclude 0, so without
+# this file the calves would start mid-range (-1.625 rad), pointing forward.
+# Joints not listed start at 0.
+/**:
+  ros__parameters:
+    zeros:
+      FL_thigh_joint: 0.8
+      FR_thigh_joint: 0.8
+      RL_thigh_joint: 0.8
+      RR_thigh_joint: 0.8
+      FL_calf_joint: -1.5
+      FR_calf_joint: -1.5
+      RL_calf_joint: -1.5
+      RR_calf_joint: -1.5

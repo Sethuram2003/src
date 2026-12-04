@@ -1,0 +1,161 @@
+<?xml version="1.0"?>
+<!--
+  Physical constants of the Unitree B2W.
+
+  Values come from Unitree's official b2w_description URDF (unitree_ros,
+  BSD-3-Clause). Leg values are given for the FRONT-LEFT leg and mirrored by
+  the b2w_leg macro: `side` flips y (left = +1, right = -1) and `front` flips
+  x (front = +1, rear = -1). Units: m, rad, kg, kg*m^2, N*m, rad/s.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:property name="mesh_dir" value="package://b2w_description/meshes"/>
+
+  <!-- ============================ Body ============================ -->
+  <xacro:property name="body_mass" value="35.606"/>
+  <xacro:property name="body_com" value="0.000458 0.005261 0.000665"/>
+  <xacro:property name="body_ixx" value="0.27466"/>
+  <xacro:property name="body_ixy" value="-0.000622"/>
+  <xacro:property name="body_ixz" value="0.00315"/>
+  <xacro:property name="body_iyy" value="1.0618"/>
+  <xacro:property name="body_iyz" value="-0.00139"/>
+  <xacro:property name="body_izz" value="1.1825"/>
+  <xacro:property name="body_collision_size" value="0.5 0.28 0.15"/>
+
+  <!-- Front cover (includes the LiDAR mount) and rear cover. Their visuals
+       are part of base_link.dae; these links add mass and collision. -->
+  <xacro:property name="head_mass" value="3.6885"/>
+  <xacro:property name="head_com" value="0.33989 -0.000168 0.12029"/>
+  <xacro:property name="head_ixx" value="0.026455"/>
+  <xacro:property name="head_ixy" value="3.15e-05"/>
+  <xacro:property name="head_ixz" value="0.00166"/>
+  <xacro:property name="head_iyy" value="0.029221"/>
+  <xacro:property name="head_iyz" value="-3.27e-05"/>
+  <xacro:property name="head_izz" value="0.010918"/>
+  <xacro:property name="head_collision_xyz" value="0.41 0 0.005"/>
+  <xacro:property name="head_collision_size" value="0.04 0.12 0.14"/>
+
+  <xacro:property name="tail_mass" value="0.795"/>
+  <xacro:property name="tail_com" value="-0.37448 0.000488 0.006495"/>
+  <xacro:property name="tail_ixx" value="0.0028118"/>
+  <xacro:property name="tail_ixy" value="1.95e-05"/>
+  <xacro:property name="tail_ixz" value="-7.87e-06"/>
+  <xacro:property name="tail_iyy" value="0.0047506"/>
+  <xacro:property name="tail_iyz" value="-1.57e-05"/>
+  <xacro:property name="tail_izz" value="0.0029154"/>
+  <xacro:property name="tail_collision_xyz" value="-0.405 0 0.005"/>
+  <xacro:property name="tail_collision_size" value="0.025 0.12 0.14"/>
+
+  <!-- ========================== Sensors =========================== -->
+  <!-- Mount poses relative to base_link. Camera frames follow the optical
+       convention (z forward, x right, y down); the depth cameras are also
+       pitched 45 degrees down. -->
+  <xacro:property name="lidar_xyz" value="0.34218 0 0.17851"/>
+  <xacro:property name="lidar_collision_z" value="-0.02"/>
+  <xacro:property name="lidar_collision_length" value="0.16"/>
+  <xacro:property name="lidar_collision_radius" value="0.076"/>
+
+  <xacro:property name="imu_xyz" value="0 -0.02341 0.04927"/>
+
+  <xacro:property name="front_depth_camera_xyz" value="0.42161 0.025 0.061851"/>
+  <xacro:property name="rear_depth_camera_xyz" value="-0.42244 -0.025 0.038026"/>
+  <xacro:property name="front_camera_xyz" value="0.3993 0 -0.01576"/>
+  <xacro:property name="rear_camera_xyz" value="-0.39143 0 -0.026131"/>
+
+  <!-- ===================== Leg kinematics (FL) ===================== -->
+  <xacro:property name="hip_offset_x" value="0.3285"/>
+  <xacro:property name="hip_offset_y" value="0.072"/>
+  <xacro:property name="thigh_offset_y" value="0.11973"/>
+  <!-- Small inward offset of the knee axis from Unitree's CAD. -->
+  <xacro:property name="calf_offset_y" value="-8.8205e-05"/>
+  <xacro:property name="thigh_length" value="0.35"/>
+  <xacro:property name="calf_length" value="0.35"/>
+  <!-- Unitree's CAD places the right-side wheel joints 1 mm further outboard
+       (y = -0.001). It is kept so the wheel meshes stay where Unitree put
+       them. -->
+  <xacro:property name="right_foot_offset_y" value="-0.001"/>
+
+  <!-- ======================== Joint limits ========================= -->
+  <xacro:property name="hip_position_min" value="-0.87"/>
+  <xacro:property name="hip_position_max" value="0.87"/>
+  <xacro:property name="hip_effort_max" value="200"/>
+  <xacro:property name="hip_velocity_max" value="23"/>
+
+  <xacro:property name="thigh_position_min" value="-0.94"/>
+  <xacro:property name="thigh_position_max" value="4.69"/>
+  <xacro:property name="thigh_effort_max" value="200"/>
+  <xacro:property name="thigh_velocity_max" value="23"/>
+
+  <xacro:property name="calf_position_min" value="-2.82"/>
+  <xacro:property name="calf_position_max" value="-0.43"/>
+  <xacro:property name="calf_effort_max" value="320"/>
+  <xacro:property name="calf_velocity_max" value="14"/>
+
+  <!-- The wheels ("feet") spin freely: continuous joints, no position limit. -->
+  <xacro:property name="foot_effort_max" value="20"/>
+  <xacro:property name="foot_velocity_max" value="50"/>
+
+  <!-- ====================== Leg inertials (FL) ====================== -->
+  <xacro:property name="hip_mass" value="2.673"/>
+  <xacro:property name="hip_com_x" value="-0.003841"/>
+  <xacro:property name="hip_com_y" value="-0.009068"/>
+  <xacro:property name="hip_com_z" value="0.0"/>
+  <xacro:property name="hip_ixx" value="0.003318772"/>
+  <xacro:property name="hip_ixy" value="7.16e-05"/>
+  <xacro:property name="hip_ixz" value="-3.77e-07"/>
+  <xacro:property name="hip_iyy" value="0.004874327"/>
+  <xacro:property name="hip_iyz" value="4e-09"/>
+  <xacro:property name="hip_izz" value="0.003708731"/>
+
+  <xacro:property name="thigh_mass" value="4.536"/>
+  <xacro:property name="thigh_com_x" value="-0.006279"/>
+  <xacro:property name="thigh_com_y" value="-0.032049"/>
+  <xacro:property name="thigh_com_z" value="-0.057835"/>
+  <xacro:property name="thigh_ixx" value="0.06229908"/>
+  <xacro:property name="thigh_ixy" value="0.000877808"/>
+  <xacro:property name="thigh_ixz" value="-0.003647464"/>
+  <xacro:property name="thigh_iyy" value="0.06139927"/>
+  <xacro:property name="thigh_iyz" value="0.008353671"/>
+  <xacro:property name="thigh_izz" value="0.008199745"/>
+
+  <xacro:property name="calf_mass" value="2.290557"/>
+  <xacro:property name="calf_com_x" value="0.005278"/>
+  <xacro:property name="calf_com_y" value="0.017301"/>
+  <xacro:property name="calf_com_z" value="-0.297775"/>
+  <xacro:property name="calf_ixx" value="0.029283"/>
+  <xacro:property name="calf_ixy" value="0.000221"/>
+  <xacro:property name="calf_ixz" value="-0.001064"/>
+  <xacro:property name="calf_iyy" value="0.030868"/>
+  <xacro:property name="calf_iyz" value="0.002093"/>
+  <xacro:property name="calf_izz" value="0.00326"/>
+
+  <xacro:property name="foot_mass" value="1.083"/>
+  <xacro:property name="foot_com_x" value="-0.000991"/>
+  <xacro:property name="foot_com_y" value="0.051053"/>
+  <xacro:property name="foot_com_z" value="-0.00113"/>
+  <xacro:property name="foot_ixx" value="0.004121"/>
+  <xacro:property name="foot_ixy" value="6e-06"/>
+  <xacro:property name="foot_ixz" value="-4.8e-05"/>
+  <xacro:property name="foot_iyy" value="0.007776"/>
+  <xacro:property name="foot_iyz" value="7e-06"/>
+  <xacro:property name="foot_izz" value="0.004108"/>
+
+  <!-- ===================== Leg collisions (FL) ===================== -->
+  <!-- Motor housing at the thigh joint. It is round about the thigh axis, so
+       it can sit on the hip link. -->
+  <xacro:property name="hip_collision_offset_y" value="0.12"/>
+  <xacro:property name="hip_collision_length" value="0.05"/>
+  <xacro:property name="hip_collision_radius" value="0.07"/>
+
+  <!-- Thigh bar below the motor housing. It is kept slim so the folded calf's
+       wheel does not touch it. -->
+  <xacro:property name="thigh_collision_xyz" value="-0.03 0 -0.2"/>
+  <xacro:property name="thigh_collision_size" value="0.04 0.028 0.25"/>
+
+  <!-- Wheel tyre, measured from the *_foot.dae meshes: 0.226 m diameter,
+       0.05 m wide, centred 0.043 m outboard of the wheel joint. -->
+  <xacro:property name="wheel_radius" value="0.113"/>
+  <xacro:property name="wheel_width" value="0.05"/>
+  <xacro:property name="wheel_offset_y" value="0.043"/>
+
+</robot>

@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+  Fallback colours. The .dae meshes carry their own materials, which RViz and
+  Gazebo use first; these colours apply only in tools that ignore them.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Matte aluminium: 99% of the body mesh and most of the legs. -->
+  <material name="b2w_aluminum">
+    <color rgba="0.85 0.85 0.85 1.0"/>
+  </material>
+
+  <!-- Black silicone rubber of the wheel tyres. -->
+  <material name="b2w_rubber">
+    <color rgba="0.073 0.073 0.073 1.0"/>
+  </material>
+
+</robot>
