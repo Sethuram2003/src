@@ -19,6 +19,7 @@ from launch_ros.substitutions import FindPackageShare
 def generate_launch_description():
     model = LaunchConfiguration('model')
     use_sim_time = LaunchConfiguration('use_sim_time')
+    joint_states_topic = LaunchConfiguration('joint_states_topic')
 
     robot_description = ParameterValue(
         Command([FindExecutable(name='xacro'), ' ', model]), value_type=str)
@@ -33,6 +34,10 @@ def generate_launch_description():
             'use_sim_time',
             default_value='false',
             description='Use the simulation clock (/clock) instead of wall time.'),
+        DeclareLaunchArgument(
+            'joint_states_topic',
+            default_value='joint_states',
+            description='Topic to read joint states from, e.g. /isaac_joint_states.'),
 
         Node(
             package='robot_state_publisher',
@@ -41,5 +46,6 @@ def generate_launch_description():
             parameters=[{
                 'robot_description': robot_description,
                 'use_sim_time': use_sim_time,
-            }]),
+            }],
+            remappings=[('joint_states', joint_states_topic)]),
     ])

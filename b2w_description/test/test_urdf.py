@@ -130,8 +130,8 @@ def test_inertias_are_physical(robot):
         assert moments[0] > 0.0, f'{name}: inertia is not positive definite'
         assert moments[0] + moments[1] >= moments[2], f'{name}: violates triangle inequality'
         total_mass += mass
-    # Unitree's 82.420 kg plus the 1 g token mass of each of the six sensor frames.
-    assert total_mass == pytest.approx(82.426, abs=0.001)
+    # Unitree's 82.420 kg plus the 1 g token mass of each of the seven sensor frames.
+    assert total_mass == pytest.approx(82.427, abs=0.0005)
 
 
 @pytest.mark.skipif(shutil.which('check_urdf') is None,
