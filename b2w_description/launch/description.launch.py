@@ -1,10 +1,14 @@
 """Publish the B2W robot description and TF tree with robot_state_publisher.
 
+With use_sim_time:=true it also publishes lidar_sim_link, the frame the
+simulated LiDAR's point cloud is in.
+
 Bringup and simulation packages can include this file.
 """
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
 from launch.substitutions import (
     Command,
     FindExecutable,
@@ -48,4 +52,16 @@ def generate_launch_description():
                 'use_sim_time': use_sim_time,
             }],
             remappings=[('joint_states', joint_states_topic)]),
+
+        # The simulated LiDAR sits 0.10 m above lidar_link, clear of the
+        # sensor housing in the body mesh, and its point cloud is in
+        # lidar_sim_link. Keep this offset equal to the LiDAR's in Isaac Sim.
+        Node(
+            package='tf2_ros',
+            executable='static_transform_publisher',
+            name='lidar_sim_link_publisher',
+            arguments=['--z', '0.10',
+                       '--frame-id', 'lidar_link',
+                       '--child-frame-id', 'lidar_sim_link'],
+            condition=IfCondition(use_sim_time)),
     ])
